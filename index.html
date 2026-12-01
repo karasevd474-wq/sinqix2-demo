@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>سنتر النور - مسح QR الريسبشن وحجز المحاضرات</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
     body {
@@ -108,7 +108,7 @@
       padding: 12px;
       border-radius: 12px;
       text-align: center;
-      min-width: 190px;
+      min-width: 196px;
     }
     .qr-label {
       font-size: 11px;
@@ -192,7 +192,7 @@
     <div class="reception-box">
       <div class="reception-top">
         <div class="qr-panel">
-          <canvas id="qrDisplayCanvas" width="160" height="160"></canvas>
+          <canvas id="qrDisplayCanvas" width="168" height="168"></canvas>
           <div class="qr-label">ALNOOR RECEPTION QR</div>
         </div>
 
@@ -250,17 +250,44 @@
 
     function renderQRCode() {
       const canvas = document.getElementById("qrDisplayCanvas");
-      if (window.QRCode && canvas) {
-        QRCode.toCanvas(canvas, RECEPTION_QR_PAYLOAD, {
-          width: 160,
-          margin: 2,
-          color: { dark: "#000000", light: "#ffffff" }
-        }, function (err) {
-          if (err) {
-            showStatus("status-info", "تعذر رسم صورة QR تلقائياً؛ يمكنك استخدام زر محاكاة مسح QR.");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (typeof window.qrcode === "function") {
+        try {
+          const qr = window.qrcode(0, "M");
+          qr.addData(RECEPTION_QR_PAYLOAD);
+          qr.make();
+          const count = qr.getModuleCount();
+          const quietZone = 4;
+          const totalModules = count + quietZone * 2;
+          const cellSize = canvas.width / totalModules;
+
+          ctx.fillStyle = "#000000";
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                const x = Math.floor((c + quietZone) * cellSize);
+                const y = Math.floor((r + quietZone) * cellSize);
+                const w = Math.ceil(cellSize);
+                const h = Math.ceil(cellSize);
+                ctx.fillRect(x, y, w, h);
+              }
+            }
           }
-        });
+          return;
+        } catch (e) {}
       }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("QR UNAVAILABLE", canvas.width / 2, canvas.height / 2 - 6);
+      ctx.font = "11px Tahoma, Arial";
+      ctx.fillText("Use Simulation", canvas.width / 2, canvas.height / 2 + 12);
     }
 
     function renderCourses() {
